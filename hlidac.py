@@ -17,6 +17,7 @@ ZNACKY = [
     'naturehike',
     'sea to summit',
     'black diamond',
+    'uvex',
 ]
 
 SOUBOR_ODESLANE = 'odeslane.txt'
