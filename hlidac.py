@@ -5,7 +5,7 @@ from email.message import EmailMessage
 from playwright.sync_api import sync_playwright
 
 # Vaše přesná URL seřazená od nejnovějšího zboží
-URL = 'https://www.odkarla.cz/sport~c975#{%22filter%22:{},%22page%22:1,%22pagesCount%22:1,%22orderBy%22:%22NewestStartDate%20DESC%22}'
+URL = 'https://odkarla.cz{%22filter%22:{},%22page%22:1,%22pagesCount%22:1,%22orderBy%22:%22NewestStartDate%20DESC%22}'
 
 # Vaše sledované značky (vše malými písmeny)
 ZNACKY = [
@@ -53,29 +53,31 @@ def poslat_email(nove_polozky):
 
     msg.set_content(obsah)
 
-    # Opraveno na správnou adresu SMTP serveru Gmailu
     with smtplib.SMTP_SSL('gmail.com', 465) as smtp:
         smtp.login(email_uzivatel, email_heslo)
         smtp.send_message(msg)
 
 
 def zkontrolovat_web():
+    print('Spouštím prohlížeč...')
     odeslane = nacist_odeslane()
     nove_shody = []
     nove_odkazy = []
 
     with sync_playwright() as p:
-        # Spustí virtuální prohlížeč na pozadí
         browser = p.chromium.launch(headless=True)
         page = browser.new_page(
             user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
         )
-        page.goto(URL, wait_until='networkidle')
-        # Počká 3 sekundy, než se seřadí produkty podle hash parametru v URL
-        page.wait_for_timeout(3000)
+        print('Načítám stránku odkarla.cz...')
+        # Rychlé načtení bez čekání na nekonečné skripty na pozadí
+        page.goto(URL, wait_until='domcontentloaded', timeout=30000)
 
-        # Najde všechny odkazy na stránce
+        print('Čekám 5 sekund na seřazení produktů...')
+        page.wait_for_timeout(5000)
+
         odkazy_na_strance = page.locator('a').all()
+        print(f'Nalezeno celkem {len(odkazy_na_strance)} odkazů na stránce.')
 
         for a in odkazy_na_strance:
             href = a.get_attribute('href')
@@ -85,7 +87,7 @@ def zkontrolovat_web():
                 plny_odkaz = (
                     href
                     if href.startswith('http')
-                    else f'https://www.odkarla.cz{href}'
+                    else f'https://odkarla.cz{href}'
                 )
                 plny_odkaz = plny_odkaz.split('?')[0]
 
@@ -104,9 +106,10 @@ def zkontrolovat_web():
         browser.close()
 
     if nove_shody:
+        print(f'Odesílám e-mail s {len(nove_shody)} položkami...')
         poslat_email(nove_shody)
         ulozit_odeslane(nove_odkazy)
-        print(f'Odesláno {len(nove_shody)} nových položek.')
+        print('Hotovo, e-mail odeslán.')
     else:
         print('Žádné nové položky sledovaných značek.')
 
