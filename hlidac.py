@@ -1,6 +1,7 @@
 import os
 import re
 import smtplib
+import time
 from email.message import EmailMessage
 from playwright.sync_api import sync_playwright
 
@@ -17,22 +18,50 @@ ZNACKY = [
     'naturehike',
     'sea to summit',
     'black diamond',
+    'uvex',
 ]
 
 SOUBOR_ODESLANE = 'odeslane.txt'
 
+POCET_DNI = 3
 
 def nacist_odeslane():
     if not os.path.exists(SOUBOR_ODESLANE):
         return set()
-    with open(SOUBOR_ODESLANE, 'r', encoding='utf-8') as f:
-        return set(line.strip() for line in f if line.strip())
+    
+    nyni = time.time()
+    limit = POCET_DNI * 86400  # 5 dní v sekundách
+    platne_radky = []
+    platne_odkazy = set()
 
+    with open(SOUBOR_ODESLANE, 'r', encoding='utf-8') as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            if '|' in line:
+                odkaz, cas_str = line.split('|', 1)
+                if nyni - float(cas_str) < limit:
+                    platne_radky.append(line)
+                    platne_odkazy.add(odkaz)
+            else:
+                # Staré řádky bez časové značky dostanou aktuální čas, aby se za 5 dní smazaly
+                platne_radky.append(f'{line}|{nyni}')
+                platne_odkazy.add(line)
+
+    # Přepíše soubor jen platnými záznamy (smaže prošlé)
+    with open(SOUBOR_ODESLANE, 'w', encoding='utf-8') as f:
+        for radek in platne_radky:
+            f.write(radek + '\n')
+
+    return platne_odkazy
 
 def ulozit_odeslane(odkazy):
+    nyni = time.time()
     with open(SOUBOR_ODESLANE, 'a', encoding='utf-8') as f:
         for odkaz in odkazy:
-            f.write(odkaz + '\n')
+            f.write(f'{odkaz}|{nyni}\n')
+
 
 
 def poslat_email(nove_polozky):
