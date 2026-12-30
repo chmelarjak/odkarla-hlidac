@@ -19,11 +19,12 @@ ZNACKY = [
     'sea to summit',
     'black diamond',
     'petzl',
+    'deuter',
 ]
 
 SOUBOR_ODESLANE = 'odeslane.txt'
 
-POCET_DNI = 3
+POCET_DNI = 2
 
 def nacist_odeslane():
     if not os.path.exists(SOUBOR_ODESLANE):
