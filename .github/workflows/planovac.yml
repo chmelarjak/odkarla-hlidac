@@ -2,7 +2,7 @@ name: Kontrola OdKarla.cz
 
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
 
 permissions:
