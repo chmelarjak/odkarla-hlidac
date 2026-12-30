@@ -4,8 +4,8 @@ import smtplib
 from email.message import EmailMessage
 from playwright.sync_api import sync_playwright
 
-# Vaše přesná URL seřazená od nejnovějšího zboží
-URL = 'https://odkarla.cz{%22filter%22:{},%22page%22:1,%22pagesCount%22:1,%22orderBy%22:%22NewestStartDate%20DESC%22}'
+# Vaše přesná URL sekce Sport seřazená od nejnovějšího zboží
+URL = 'https://www.odkarla.cz/sport~c975#{%22filter%22:{},%22page%22:1,%22pagesCount%22:1,%22orderBy%22:%22NewestStartDate%20DESC%22}'
 
 # Vaše sledované značky (vše malými písmeny)
 ZNACKY = [
@@ -70,7 +70,6 @@ def zkontrolovat_web():
             user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
         )
         print('Načítám stránku odkarla.cz...')
-        # Rychlé načtení bez čekání na nekonečné skripty na pozadí
         page.goto(URL, wait_until='domcontentloaded', timeout=30000)
 
         print('Čekám 5 sekund na seřazení produktů...')
@@ -87,7 +86,7 @@ def zkontrolovat_web():
                 plny_odkaz = (
                     href
                     if href.startswith('http')
-                    else f'https://odkarla.cz{href}'
+                    else f'https://www.odkarla.cz{href}'
                 )
                 plny_odkaz = plny_odkaz.split('?')[0]
 
