@@ -1,0 +1,41 @@
+name: Kontrola OdKarla.cz
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  kontrola:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Stažení repozitáře
+        uses: actions/checkout@v4
+
+      - name: Nastavení Pythonu
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalace prohlížeče Playwright
+        run: |
+          pip install playwright
+          playwright install chromium --with-deps
+
+      - name: Spuštění hlídače
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_PASS: ${{ secrets.GMAIL_PASS }}
+        run: python hlidac.py
+
+      - name: Uložení historie odeslaných produktů
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add odeslane.txt || true
+          git commit -m "Aktualizace historie" || true
+          git push || true
