@@ -53,7 +53,7 @@ def poslat_email(nove_polozky):
 
     msg.set_content(obsah)
 
-    with smtplib.SMTP_SSL('gmail.com', 465) as smtp:
+    with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp:
         smtp.login(email_uzivatel, email_heslo)
         smtp.send_message(msg)
 
