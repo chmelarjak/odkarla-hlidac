@@ -1,5 +1,6 @@
 import os
 import smtplib
+import time
 import unicodedata
 from email.message import EmailMessage
 import requests
@@ -8,6 +9,7 @@ from bs4 import BeautifulSoup
 URL = 'https://www.nln.cz/pripravujeme/'
 HLEDANE_SLOVO = 'dejiny'
 SOUBOR_ODESLANE = 'odeslane_nln.txt'
+POCET_DNI = 90  # 3 měsíce
 
 
 def odstranit_diakritiku(text):
@@ -18,14 +20,38 @@ def odstranit_diakritiku(text):
 def nacist_odeslane():
     if not os.path.exists(SOUBOR_ODESLANE):
         return set()
+
+    nyni = time.time()
+    limit = POCET_DNI * 86400  # 90 dní v sekundách
+    platne_radky = []
+    platne_odkazy = set()
+
     with open(SOUBOR_ODESLANE, 'r', encoding='utf-8') as f:
-        return {line.strip() for line in f if line.strip()}
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            if '|' in line:
+                odkaz, cas_str = line.split('|', 1)
+                if nyni - float(cas_str) < limit:
+                    platne_radky.append(line)
+                    platne_odkazy.add(odkaz)
+            else:
+                platne_radky.append(f'{line}|{nyni}')
+                platne_odkazy.add(line)
+
+    with open(SOUBOR_ODESLANE, 'w', encoding='utf-8') as f:
+        for radek in platne_radky:
+            f.write(radek + '\n')
+
+    return platne_odkazy
 
 
 def ulozit_odeslane(odkazy):
+    nyni = time.time()
     with open(SOUBOR_ODESLANE, 'a', encoding='utf-8') as f:
         for odkaz in odkazy:
-            f.write(f'{odkaz}\n')
+            f.write(f'{odkaz}|{nyni}\n')
 
 
 def poslat_email(nove_polozky):
@@ -43,7 +69,7 @@ def poslat_email(nove_polozky):
 
     msg.set_content(obsah)
 
-    with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp:
+    with smtplib.SMTP_SSL('gmail.com', 465) as smtp:
         smtp.login(email_uzivatel, email_heslo)
         smtp.send_message(msg)
 
